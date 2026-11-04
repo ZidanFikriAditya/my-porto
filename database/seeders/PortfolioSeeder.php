@@ -6,6 +6,7 @@ use App\Models\Education;
 use App\Models\Experience;
 use App\Models\ProfileSetting;
 use App\Models\Project;
+use App\Models\SeoSetting;
 use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -59,6 +60,23 @@ class PortfolioSeeder extends Seeder
                 ['label_en' => 'Happy Clients', 'label_id' => 'Klien Puas', 'value' => '35+'],
                 ['label_en' => 'Client Satisfaction', 'label_id' => 'Kepuasan Klien', 'value' => '99%'],
             ],
+        ]);
+
+        // 2.1 SEO Settings
+        SeoSetting::truncate();
+        SeoSetting::create([
+            'meta_title' => 'ZIDEV | Website Development & High-Performance Web Solutions',
+            'meta_description' => 'Official portfolio of Zulfan (ZIDEV). Specialized in full-stack web engineering with Laravel, React, Inertia.js, and interactive GSAP animations.',
+            'meta_keywords' => 'website development, full stack developer, laravel, react, inertiajs, gsap, motion, web design, frontend developer, backend developer, portfolio, indonesia',
+            'author' => 'Zulfan | ZIDEV',
+            'canonical_url' => 'http://localhost:8000',
+            'robots' => 'index, follow',
+            'og_title' => 'ZIDEV - Website Development & Modern Engineering',
+            'og_description' => 'Crafting bespoke web applications, modern aesthetic design systems, and fluid web animations with Laravel & React.',
+            'og_image_url' => '/images/og-preview.png',
+            'favicon_url' => '/images/zidev-logo.png',
+            'twitter_card' => 'summary_large_image',
+            'twitter_handle' => '@zidev_dev',
         ]);
 
         // 3. Projects

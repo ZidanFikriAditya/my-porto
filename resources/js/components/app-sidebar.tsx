@@ -8,6 +8,7 @@ import {
     Sparkles,
     Mail,
     Globe,
+    Search,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -54,6 +55,11 @@ const mainNavItems: NavItem[] = [
         title: 'Skills',
         href: '/admin/skills',
         icon: Sparkles,
+    },
+    {
+        title: 'SEO & Social',
+        href: '/admin/seo',
+        icon: Search,
     },
     {
         title: 'Inquiries',

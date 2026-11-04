@@ -30,9 +30,23 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @php
+            $seo = \App\Models\SeoSetting::first();
+            $favicon = $seo?->favicon_url ?: '/images/zidev-logo.png';
+        @endphp
+
+        <link rel="icon" href="{{ $favicon }}">
+        <link rel="apple-touch-icon" href="{{ $favicon }}">
+
+        @if(!empty($seo?->google_analytics_id))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ $seo->google_analytics_id }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '{{ $seo->google_analytics_id }}');
+            </script>
+        @endif
 
         @fonts
 

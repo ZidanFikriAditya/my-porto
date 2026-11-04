@@ -50,3 +50,30 @@ test('admin can update profile and hero settings', function () {
         'brand_title' => 'ZIDEV',
     ]);
 });
+
+test('admin can access seo settings page', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get('/admin/seo');
+
+    $response->assertStatus(200);
+});
+
+test('admin can update seo and social settings', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post('/admin/seo', [
+        'meta_title' => 'ZIDEV | Custom Web Dev',
+        'meta_description' => 'Custom Web Dev by Zidan',
+        'meta_keywords' => 'laravel, react, gsap',
+        'author' => 'ZIDEV',
+        'robots' => 'index, follow',
+        'twitter_card' => 'summary_large_image',
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('seo_settings', [
+        'meta_title' => 'ZIDEV | Custom Web Dev',
+        'author' => 'ZIDEV',
+    ]);
+});

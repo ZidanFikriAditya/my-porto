@@ -17,10 +17,12 @@ import type {
     Experience,
     Education,
     Skill,
+    SeoSetting,
 } from '@/types/portfolio';
 
 interface WelcomeProps {
     profile: ProfileSetting;
+    seo?: SeoSetting | null;
     projects: Project[];
     experiences: Experience[];
     educations: Education[];
@@ -29,6 +31,7 @@ interface WelcomeProps {
 
 export default function Welcome({
     profile,
+    seo,
     projects = [],
     experiences = [],
     educations = [],
@@ -58,14 +61,41 @@ export default function Welcome({
         }
     };
 
+    const title = seo?.meta_title || `${profile?.brand_title || 'ZIDEV'} | ${profile?.hero_tagline_en || 'Full-Stack Developer & Website Development'}`;
+    const description = seo?.meta_description || 'ZIDEV - Official portfolio of Zidan. High-performance website development with Laravel, React, Inertia, and GSAP.';
+    const ogTitle = seo?.og_title || title;
+    const ogDescription = seo?.og_description || description;
+    const ogImage = seo?.og_image_url || '/images/og-preview.png';
+    const canonical = seo?.canonical_url || '';
+
     return (
         <>
             <Head>
-                <title>{`${profile?.brand_title || 'ZIDEV'} | ${profile?.hero_tagline_en || 'Full-Stack Developer & Website Development'}`}</title>
-                <meta
-                    name="description"
-                    content="ZIDEV - Official portfolio of Zidan. High-performance website development with Laravel, React, Inertia, and GSAP."
-                />
+                <title>{title}</title>
+                <meta name="description" content={description} />
+                {seo?.meta_keywords && <meta name="keywords" content={seo.meta_keywords} />}
+                {seo?.author && <meta name="author" content={seo.author} />}
+                {seo?.robots && <meta name="robots" content={seo.robots} />}
+                {canonical && <link rel="canonical" href={canonical} />}
+
+                {/* Open Graph / Facebook */}
+                <meta property="og:type" content="website" />
+                <meta property="og:title" content={ogTitle} />
+                <meta property="og:description" content={ogDescription} />
+                <meta property="og:image" content={ogImage} />
+                {canonical && <meta property="og:url" content={canonical} />}
+
+                {/* Twitter */}
+                <meta name="twitter:card" content={seo?.twitter_card || 'summary_large_image'} />
+                <meta name="twitter:title" content={ogTitle} />
+                <meta name="twitter:description" content={ogDescription} />
+                <meta name="twitter:image" content={ogImage} />
+                {seo?.twitter_handle && <meta name="twitter:site" content={seo.twitter_handle} />}
+
+                {/* Google Site Verification */}
+                {seo?.google_site_verification && (
+                    <meta name="google-site-verification" content={seo.google_site_verification} />
+                )}
             </Head>
 
             {/* Custom Interactive GSAP Cursor Follower */}

@@ -117,3 +117,23 @@ export interface Inquiry {
     created_at: string;
     updated_at: string;
 }
+
+export interface SeoSetting {
+    id: number;
+    meta_title: string;
+    meta_description?: string | null;
+    meta_keywords?: string | null;
+    author: string;
+    canonical_url?: string | null;
+    robots: string;
+    og_title?: string | null;
+    og_description?: string | null;
+    og_image_url?: string | null;
+    favicon_url?: string | null;
+    twitter_card: string;
+    twitter_handle?: string | null;
+    google_site_verification?: string | null;
+    google_analytics_id?: string | null;
+    created_at?: string;
+    updated_at?: string;
+}

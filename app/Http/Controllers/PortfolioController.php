@@ -7,6 +7,7 @@ use App\Models\Experience;
 use App\Models\Inquiry;
 use App\Models\ProfileSetting;
 use App\Models\Project;
+use App\Models\SeoSetting;
 use App\Models\Skill;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,6 +21,7 @@ class PortfolioController extends Controller
     public function index(): Response
     {
         $profile = ProfileSetting::first() ?? new ProfileSetting;
+        $seo = SeoSetting::first() ?? new SeoSetting;
         $projects = Project::orderBy('order')->orderBy('id', 'desc')->get();
         $experiences = Experience::orderBy('order')->orderBy('id', 'desc')->get();
         $educations = Education::orderBy('order')->orderBy('id', 'desc')->get();
@@ -27,6 +29,7 @@ class PortfolioController extends Controller
 
         return Inertia::render('welcome', [
             'profile' => $profile,
+            'seo' => $seo,
             'projects' => $projects,
             'experiences' => $experiences,
             'educations' => $educations,

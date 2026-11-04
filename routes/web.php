@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ExperienceController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ProfileSettingController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\SeoSettingController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\PortfolioController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     // Profile & Hero Settings
     Route::get('/profile', [ProfileSettingController::class, 'edit'])->name('profile.edit');
     Route::post('/profile', [ProfileSettingController::class, 'update'])->name('profile.update');
+
+    // SEO & Social Share Settings
+    Route::get('/seo', [SeoSettingController::class, 'edit'])->name('seo.edit');
+    Route::post('/seo', [SeoSettingController::class, 'update'])->name('seo.update');
 
     // Projects CRUD
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');

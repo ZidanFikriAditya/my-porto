@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SeoSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,9 +36,12 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $seo = SeoSetting::first();
+
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $seo->meta_title ?? config('app.name'),
+            'faviconUrl' => $seo->favicon_url ?? '/images/zidev-logo.png',
             'auth' => [
                 'user' => $request->user(),
             ],
