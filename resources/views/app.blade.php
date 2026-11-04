@@ -82,6 +82,7 @@
         <meta property="og:description" content="{{ $ogDescription }}">
         <meta property="og:image" content="{{ $ogImage }}">
         <meta property="og:image:secure_url" content="{{ $ogImage }}">
+        <meta property="og:image:type" content="{{ str_contains(strtolower($ogImage), '.png') ? 'image/png' : 'image/jpeg' }}">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
         <meta property="og:image:alt" content="{{ $ogTitle }}">

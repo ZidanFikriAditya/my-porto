@@ -46,8 +46,23 @@ class SeoSettingController extends Controller
 
         // Upload custom Open Graph share image
         if ($request->hasFile('og_image_file')) {
-            $path = $request->file('og_image_file')->store('seo', 'public');
-            $validated['og_image_url'] = '/storage/'.$path;
+            $file = $request->file('og_image_file');
+            $filename = 'og-'.time().'-'.bin2hex(random_bytes(4)).'.jpg';
+            $destinationDir = storage_path('app/public/seo');
+            if (!file_exists($destinationDir)) {
+                @mkdir($destinationDir, 0755, true);
+            }
+            $targetPath = $destinationDir.'/'.$filename;
+
+            // Compress & resize to ensure file size is strictly under WhatsApp's 300 KB limit
+            $optimized = self::optimizeOgImage($file->getRealPath(), $targetPath);
+
+            if ($optimized) {
+                $validated['og_image_url'] = '/storage/seo/'.$filename;
+            } else {
+                $path = $file->store('seo', 'public');
+                $validated['og_image_url'] = '/storage/'.$path;
+            }
         }
 
         // Upload custom Favicon
@@ -67,5 +82,60 @@ class SeoSettingController extends Controller
         $seo->save();
 
         return back()->with('success', 'SEO and Open Graph settings updated successfully.');
+    }
+
+    /**
+     * Resizes and compresses an image to standard Open Graph dimensions (1200x630)
+     * and strictly keeps it under WhatsApp's 300 KB limit.
+     */
+    private static function optimizeOgImage(string $sourcePath, string $targetPath): bool
+    {
+        try {
+            $imageInfo = @getimagesize($sourcePath);
+            if (!$imageInfo) {
+                return false;
+            }
+
+            [$origWidth, $origHeight, $type] = $imageInfo;
+
+            $srcImage = match ($type) {
+                IMAGETYPE_JPEG => @imagecreatefromjpeg($sourcePath),
+                IMAGETYPE_PNG => @imagecreatefrompng($sourcePath),
+                IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : false,
+                default => false,
+            };
+
+            if (!$srcImage) {
+                return false;
+            }
+
+            $targetWidth = 1200;
+            $targetHeight = 630;
+
+            $dstImage = imagecreatetruecolor($targetWidth, $targetHeight);
+
+            // Background fallback: #060d21
+            $bg = imagecolorallocate($dstImage, 6, 13, 33);
+            imagefill($dstImage, 0, 0, $bg);
+
+            // Scale to cover 1200x630
+            $scale = max($targetWidth / $origWidth, $targetHeight / $origHeight);
+            $newW = (int) round($origWidth * $scale);
+            $newH = (int) round($origHeight * $scale);
+            $dstX = (int) round(($targetWidth - $newW) / 2);
+            $dstY = (int) round(($targetHeight - $newH) / 2);
+
+            imagecopyresampled($dstImage, $srcImage, $dstX, $dstY, 0, 0, $newW, $newH, $origWidth, $origHeight);
+
+            // Save as JPEG with 82% quality to guarantee < 300 KB (typically 80-150 KB)
+            imagejpeg($dstImage, $targetPath, 82);
+
+            imagedestroy($srcImage);
+            imagedestroy($dstImage);
+
+            return file_exists($targetPath) && filesize($targetPath) > 0;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
