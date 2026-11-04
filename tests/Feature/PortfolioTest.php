@@ -42,6 +42,10 @@ test('admin can update profile and hero settings', function () {
         'badge_text' => 'ZI',
         'brand_title' => 'ZIDEV',
         'email' => 'contact@zidev.dev',
+        'stats' => [
+            ['value' => '8+', 'label_en' => 'Years Experience', 'label_id' => 'Tahun Pengalaman'],
+            ['value' => '50+', 'label_en' => 'Completed Projects', 'label_id' => 'Proyek Selesai'],
+        ],
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -49,6 +53,9 @@ test('admin can update profile and hero settings', function () {
         'hero_big_text' => 'ZIDEV',
         'brand_title' => 'ZIDEV',
     ]);
+    $profile = \App\Models\ProfileSetting::first();
+    expect($profile->stats[0]['value'])->toBe('8+');
+    expect($profile->stats[0]['label_en'])->toBe('Years Experience');
 });
 
 test('admin can access seo settings page', function () {

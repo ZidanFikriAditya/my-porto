@@ -47,7 +47,16 @@ class ProfileSettingController extends Controller
             'dribbble_url' => 'nullable|string|max:500',
             'twitter_url' => 'nullable|string|max:500',
             'stats' => 'nullable|array',
+            'stats.*.value' => 'nullable|string|max:50',
+            'stats.*.label_en' => 'nullable|string|max:255',
+            'stats.*.label_id' => 'nullable|string|max:255',
         ]);
+
+        if (isset($validated['stats']) && is_array($validated['stats'])) {
+            $validated['stats'] = array_values(array_filter($validated['stats'], function ($stat) {
+                return !empty($stat['value']) || !empty($stat['label_en']);
+            }));
+        }
 
         if ($request->hasFile('logo_file')) {
             $path = $request->file('logo_file')->store('logos', 'public');

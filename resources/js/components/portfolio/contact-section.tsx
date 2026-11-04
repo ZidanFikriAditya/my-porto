@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import confetti from 'canvas-confetti';
 import { Mail, Phone, MapPin, Send, CheckCircle2, Sparkles } from 'lucide-react';
@@ -14,15 +14,8 @@ export function ContactSection({ profile, locale }: ContactSectionProps) {
     const [submitted, setSubmitted] = useState(false);
     const t = translations[locale];
 
-    const { data, setData, post, processing, errors, reset } = useForm({
-        name: '',
-        email: '',
-        service: 'Full-Stack Web Development',
-        budget: '$3,000 - $7,000',
-        message: '',
-    });
-
     const services = [
+        t.contact.serviceLanding,
         t.contact.serviceFullStack,
         t.contact.serviceUIUX,
         t.contact.serviceGSAP,
@@ -35,6 +28,26 @@ export function ContactSection({ profile, locale }: ContactSectionProps) {
         t.contact.budgetTier3,
         t.contact.budgetTier4,
     ];
+
+    const [selectedServiceIdx, setSelectedServiceIdx] = useState<number>(0);
+    const [selectedBudgetIdx, setSelectedBudgetIdx] = useState<number>(0);
+
+    const { data, setData, post, processing, errors, reset } = useForm({
+        name: '',
+        email: '',
+        service: services[0],
+        budget: budgets[0],
+        message: '',
+    });
+
+    // Synchronize localized service and budget when language switches
+    useEffect(() => {
+        setData((prev) => ({
+            ...prev,
+            service: services[selectedServiceIdx] || services[0],
+            budget: budgets[selectedBudgetIdx] || budgets[0],
+        }));
+    }, [locale, selectedServiceIdx, selectedBudgetIdx]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -218,14 +231,17 @@ export function ContactSection({ profile, locale }: ContactSectionProps) {
                                             {t.contact.serviceLabel}
                                         </label>
                                         <div className="flex flex-wrap gap-2">
-                                            {services.map((srv) => (
+                                            {services.map((srv, idx) => (
                                                 <button
                                                     key={srv}
                                                     type="button"
-                                                    onClick={() => setData('service', srv)}
+                                                    onClick={() => {
+                                                        setSelectedServiceIdx(idx);
+                                                        setData('service', srv);
+                                                    }}
                                                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider transition-all duration-200 cursor-pointer ${
-                                                        data.service === srv
-                                                            ? 'bg-white text-[#04091a] font-black shadow-md scale-102'
+                                                        selectedServiceIdx === idx
+                                                            ? 'bg-white text-[#04091a] font-black shadow-md scale-102 ring-2 ring-sky-400/40'
                                                             : 'bg-[#0b1b46] text-white/80 border border-white/20 hover:border-white/50'
                                                     }`}
                                                 >
@@ -236,25 +252,53 @@ export function ContactSection({ profile, locale }: ContactSectionProps) {
                                     </div>
 
                                     {/* Budget Selector Pills */}
-                                    <div className="space-y-2">
-                                        <label className="text-xs uppercase tracking-wider font-bold text-sky-200">
-                                            {t.contact.budgetLabel}
-                                        </label>
+                                    <div className="space-y-2.5">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs uppercase tracking-wider font-bold text-sky-200">
+                                                {t.contact.budgetLabel}
+                                            </label>
+                                            <span className="text-[11px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 rounded-full tracking-wide">
+                                                {t.contact.budgetBadgeTier1}
+                                            </span>
+                                        </div>
                                         <div className="flex flex-wrap gap-2">
-                                            {budgets.map((bdg) => (
+                                            {budgets.map((bdg, idx) => (
                                                 <button
                                                     key={bdg}
                                                     type="button"
-                                                    onClick={() => setData('budget', bdg)}
-                                                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider transition-all duration-200 cursor-pointer ${
-                                                        data.budget === bdg
-                                                            ? 'bg-white text-[#04091a] font-black shadow-md scale-102'
-                                                            : 'bg-[#0b1b46] text-white/80 border border-white/20 hover:border-white/50'
+                                                    onClick={() => {
+                                                        setSelectedBudgetIdx(idx);
+                                                        setData('budget', bdg);
+                                                    }}
+                                                    className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider transition-all duration-200 cursor-pointer ${
+                                                        selectedBudgetIdx === idx
+                                                            ? 'bg-white text-[#04091a] font-black shadow-md scale-102 ring-2 ring-sky-400/50'
+                                                            : 'bg-[#0b1b46] text-white/85 border border-white/20 hover:border-white/50'
                                                     }`}
                                                 >
-                                                    {bdg}
+                                                    <span>{bdg}</span>
+                                                    {idx === 0 && (
+                                                        <span
+                                                            className={`text-[10px] px-1.5 py-0.5 rounded font-black tracking-normal uppercase ${
+                                                                selectedBudgetIdx === 0
+                                                                    ? 'bg-emerald-600 text-white'
+                                                                    : 'bg-emerald-500/25 text-emerald-300'
+                                                            }`}
+                                                        >
+                                                            {locale === 'id' ? 'Terjangkau' : 'Starter'}
+                                                        </span>
+                                                    )}
                                                 </button>
                                             ))}
+                                        </div>
+
+                                        {/* Friendly reassurance note */}
+                                        <div className="pt-1 flex items-start gap-2 text-xs text-sky-200/90 font-medium bg-[#0b1b46]/70 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 backdrop-blur-xs">
+                                            <span className="flex h-2 w-2 relative shrink-0 mt-1">
+                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                            </span>
+                                            <span className="leading-relaxed">{t.contact.budgetHint}</span>
                                         </div>
                                     </div>
 

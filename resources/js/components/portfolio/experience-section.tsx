@@ -104,7 +104,7 @@ export function ExperienceSection({ experiences, locale }: ExperienceSectionProp
                             return (
                                 <div key={exp.id} className="relative group">
                                     {/* Timeline Marker Dot */}
-                                    <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 h-4 w-4 rounded-full border-2 border-white bg-[#08122c] shadow-[0_0_8px_rgba(255,255,255,0.7)] group-hover:scale-125 group-hover:bg-white transition-all" />
+                                    <div className="absolute -left-[23px] sm:-left-[31px] top-1.5 h-4 w-4 rounded-full border-2 border-white bg-[#08122c] shadow-[0_0_8px_rgba(255,255,255,0.7)] group-hover:scale-125 group-hover:bg-white transition-all" />
 
                                     {/* Experience Card */}
                                     <div className="rounded-3xl bg-[#0a1739]/90 border border-white/15 p-6 sm:p-8 hover:bg-[#0d1e4c] hover:border-white/40 hover:shadow-xl transition-all duration-300 backdrop-blur-md">
