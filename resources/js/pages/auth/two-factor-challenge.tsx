@@ -70,6 +70,7 @@ export default function TwoFactorChallenge() {
                                         placeholder="Enter recovery code"
                                         autoFocus={showRecoveryInput}
                                         required
+                                        className="h-11 px-4 rounded-xl bg-[#0b1b46] border-white/20 text-white placeholder-white/35 text-sm focus-visible:border-sky-400 focus-visible:ring-sky-400/30 transition-all"
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -94,6 +95,7 @@ export default function TwoFactorChallenge() {
                                                         <InputOTPSlot
                                                             key={index}
                                                             index={index}
+                                                            className="border-white/20 bg-[#0b1b46] text-white"
                                                         />
                                                     ),
                                                 )}
@@ -106,17 +108,17 @@ export default function TwoFactorChallenge() {
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                className="w-full h-11 rounded-xl bg-white text-[#04091a] font-black text-xs uppercase tracking-wider hover:bg-sky-100 hover:shadow-[0_0_25px_rgba(56,189,248,0.4)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
                                 disabled={processing}
                             >
                                 Continue
                             </Button>
 
-                            <div className="text-center text-sm text-muted-foreground">
+                            <div className="text-center text-xs text-sky-200/70 pt-2 border-t border-white/10">
                                 <span>or you can </span>
                                 <button
                                     type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                    className="cursor-pointer text-sky-400 hover:text-white font-semibold underline underline-offset-4 transition-colors"
                                     onClick={() =>
                                         toggleRecoveryMode(clearErrors)
                                     }
