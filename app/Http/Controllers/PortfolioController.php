@@ -22,7 +22,9 @@ class PortfolioController extends Controller
     {
         $profile = ProfileSetting::first() ?? new ProfileSetting;
         $seo = SeoSetting::first() ?? new SeoSetting;
-        $projects = Project::orderBy('order')->orderBy('id', 'desc')->get();
+        $projects = Project::query()
+            ->select(['id', 'title_en', 'title_id', 'slug', 'category_en', 'category_id', 'summary_en', 'summary_id', 'description_en', 'description_id', 'client', 'year', 'technologies', 'image_url', 'live_url', 'github_url', 'featured', 'order', 'created_at', 'updated_at'])
+            ->orderBy('order')->orderBy('id', 'desc')->get();
         $experiences = Experience::orderBy('order')->orderBy('id', 'desc')->get();
         $educations = Education::orderBy('order')->orderBy('id', 'desc')->get();
         $skills = Skill::orderBy('order')->orderBy('id', 'asc')->get();

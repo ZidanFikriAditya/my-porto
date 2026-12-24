@@ -9,7 +9,9 @@ import {
     X,
     Save,
     Image as ImageIcon,
+    ReceiptText,
 } from 'lucide-react';
+import { Link } from '@inertiajs/react';
 import type { Project } from '@/types/portfolio';
 
 interface ProjectsIndexProps {
@@ -207,6 +209,14 @@ export default function ProjectsIndex({ projects = [] }: ProjectsIndexProps) {
                                 <div className="p-5 pt-0 border-t border-sidebar-border/60 flex items-center justify-between text-xs font-medium">
                                     <span className="text-neutral-400">Order: #{proj.order}</span>
                                     <div className="flex items-center gap-2">
+                                        <Link
+                                            href={`/admin/projects/${proj.id}/billing`}
+                                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300"
+                                            title="Invoice & payment reminders"
+                                        >
+                                            <ReceiptText className="h-4 w-4" />
+                                            <span>Billing</span>
+                                        </Link>
                                         <button
                                             type="button"
                                             onClick={() => openEditModal(proj)}

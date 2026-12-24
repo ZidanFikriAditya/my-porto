@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ExperienceController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ProfileSettingController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\ProjectBillingController;
 use App\Http\Controllers\Admin\SeoSettingController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\PortfolioController;
@@ -33,6 +34,12 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    Route::get('/projects/{project}/billing', [ProjectBillingController::class, 'edit'])->name('projects.billing.edit');
+    Route::put('/projects/{project}/billing', [ProjectBillingController::class, 'update'])->name('projects.billing.update');
+    Route::get('/projects/{project}/billing/pdf', [ProjectBillingController::class, 'download'])->name('projects.billing.pdf');
+    Route::get('/projects/{project}/billing/history/{history}/pdf', [ProjectBillingController::class, 'downloadHistory'])->name('projects.billing.history.pdf');
+    Route::post('/projects/{project}/billing/send', [ProjectBillingController::class, 'send'])->name('projects.billing.send');
+    Route::post('/projects/{project}/billing/paid', [ProjectBillingController::class, 'markPaid'])->name('projects.billing.paid');
 
     // Experiences CRUD
     Route::get('/experiences', [ExperienceController::class, 'index'])->name('experiences.index');
