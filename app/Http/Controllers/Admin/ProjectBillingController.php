@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -142,7 +143,7 @@ class ProjectBillingController extends Controller
                         continue;
                     }
 
-                    $daysUntilDue = (int) now()->startOfDay()->diffInDays($project->billing_due_date->startOfDay(), false);
+                    $daysUntilDue = (int) now()->startOfDay()->diffInDays(Carbon::parse($project->billing_due_date)->startOfDay(), false);
                     $key = null;
                     if ($daysUntilDue < 0) {
                         $overdueDays = abs($daysUntilDue);
@@ -195,10 +196,10 @@ class ProjectBillingController extends Controller
                 'currency' => $project->billing_currency,
                 'items' => $project->billing_items,
                 'amount' => $project->billing_amount,
-                'due_date' => $project->billing_due_date?->toDateString(),
+                'due_date' => $project->billing_due_date ? Carbon::parse($project->billing_due_date)->toDateString() : null,
                 'description' => $project->billing_description,
                 'status' => $project->billing_status,
-                'paid_at' => $project->billing_paid_at?->toIso8601String(),
+                'paid_at' => $project->billing_paid_at ? Carbon::parse($project->billing_paid_at)->toIso8601String() : null,
             ],
         ]);
     }

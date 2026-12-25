@@ -42,7 +42,7 @@
         <td><div class="label">Bill to</div><strong>{{ $project->billing_client_name }}</strong><br>{{ implode(', ', $project->billing_emails ?? []) }}</td>
         <td class="right"><div class="label">{{ $kind === 'receipt' ? 'Receipt' : 'Invoice' }} number</div><strong>{{ $project->invoice_number }}</strong><br>
             Issued {{ ($project->billing_paid_at ?? now())->format('F j, Y') }}<br>
-            @if($kind === 'receipt') Paid {{ $project->billing_paid_at?->format('F j, Y') }} @else Due {{ $project->billing_due_date->format('F j, Y') }} @endif
+            @if($kind === 'receipt') Paid {{ $project->billing_paid_at ? \Illuminate\Support\Carbon::parse($project->billing_paid_at)->format('F j, Y') : '—' }} @else Due {{ \Illuminate\Support\Carbon::parse($project->billing_due_date)->format('F j, Y') }} @endif
         </td>
     </tr></table>
 
