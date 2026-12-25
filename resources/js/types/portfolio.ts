@@ -56,12 +56,12 @@ export interface Project {
     billing_client_name?: string | null;
     billing_emails?: string[] | string | null;
     billing_amount?: string | number | null;
-    billing_items?: Array<{ description: string; quantity: number; unit_price: number }> | null;
+    billing_items?: Array<{ description: string; quantity: number; unit_price: number }> | string | null;
     billing_currency?: string | null;
     billing_due_date?: string | null;
     billing_description?: string | null;
     billing_status?: 'draft' | 'sent' | 'paid' | null;
-    billing_reminders?: number[] | null;
+    billing_reminders?: number[] | string | null;
     billing_overdue_interval?: number | null;
     billing_reminder_time?: string | null;
     billing_paid_at?: string | null;

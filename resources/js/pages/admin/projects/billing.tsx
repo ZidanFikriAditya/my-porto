@@ -27,13 +27,25 @@ interface HistoryRecord {
 
 interface BillingProps {
     project: Project;
-    reminderLogs: ReminderLog[];
-    invoiceHistory: HistoryRecord[];
+    reminderLogs: ReminderLog[] | unknown;
+    invoiceHistory: HistoryRecord[] | unknown;
     timezone: string;
 }
 
 const fieldClass = 'mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white';
 const labelClass = 'text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-300';
+
+function parseArrayValue(value: unknown): unknown[] {
+    if (Array.isArray(value)) return value;
+    if (typeof value !== 'string' || value.trim() === '') return [];
+
+    try {
+        const decoded: unknown = JSON.parse(value);
+        return Array.isArray(decoded) ? decoded : [];
+    } catch {
+        return [];
+    }
+}
 
 function normalizeBillingEmails(value: Project['billing_emails']): string[] {
     if (Array.isArray(value)) {
@@ -56,21 +68,46 @@ function normalizeBillingEmails(value: Project['billing_emails']): string[] {
     return value.split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean);
 }
 
+function normalizeInvoiceItems(value: unknown): Array<{ description: string; quantity: number; unit_price: number }> {
+    return parseArrayValue(value).flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const row = item as Record<string, unknown>;
+        const description = typeof row.description === 'string' ? row.description : '';
+        if (!description) return [];
+        const quantity = Number(row.quantity ?? 1);
+        const unitPrice = Number(row.unit_price ?? row.price ?? 0);
+        return [{
+            description,
+            quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+            unit_price: Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0,
+        }];
+    });
+}
+
+function normalizeReminderDays(value: Project['billing_reminders']): number[] {
+    return parseArrayValue(value)
+        .map(Number)
+        .filter((day) => Number.isInteger(day) && [-30, -14, -7, -4, -3, -2, -1, 0].includes(day));
+}
+
 export default function ProjectBilling({ project, reminderLogs, invoiceHistory, timezone }: BillingProps) {
     const [emailText, setEmailText] = useState(normalizeBillingEmails(project.billing_emails).join(', '));
+    const initialItems = normalizeInvoiceItems(project.billing_items);
+    const safeReminderLogs = (Array.isArray(reminderLogs) ? reminderLogs : []) as ReminderLog[];
+    const safeInvoiceHistory = (Array.isArray(invoiceHistory) ? invoiceHistory : []) as HistoryRecord[];
     const form = useForm({
         invoice_number: project.invoice_number ?? '',
         billing_client_name: project.billing_client_name ?? project.client ?? '',
         billing_currency: project.billing_currency ?? 'IDR',
         billing_due_date: project.billing_due_date?.slice(0, 10) ?? '',
         billing_description: project.billing_description ?? '',
-        billing_reminders: project.billing_reminders ?? [-4, -1, 0],
+        billing_reminders: normalizeReminderDays(project.billing_reminders).length ? normalizeReminderDays(project.billing_reminders) : [-4, -1, 0],
         billing_overdue_interval: project.billing_overdue_interval ?? 1,
         billing_reminder_time: project.billing_reminder_time?.slice(0, 5) ?? '09:00',
         billing_signature_name: project.billing_signature_name ?? '',
         billing_signature_file: null as File | null,
-        billing_items: project.billing_items?.length
-            ? project.billing_items.map((item) => ({ ...item }))
+        billing_items: initialItems.length
+            ? initialItems
             : [{ description: project.billing_description ?? `Professional services — ${project.title_en}`, quantity: 1, unit_price: Number(project.billing_amount ?? 0) }],
     });
     const isPaid = project.billing_status === 'paid';
@@ -120,7 +157,7 @@ export default function ProjectBilling({ project, reminderLogs, invoiceHistory, 
                 </header>
 
                 <section className="grid gap-3 sm:grid-cols-3">
-                    <a aria-disabled={!project.invoice_number || !project.billing_amount || !project.billing_items?.length} href={project.invoice_number && project.billing_amount && project.billing_items?.length ? `/admin/projects/${project.id}/billing/pdf` : undefined} className="inline-flex items-center justify-center gap-2 rounded-xl border border-sidebar-border bg-white px-4 py-3 text-sm font-semibold hover:bg-neutral-50 aria-disabled:pointer-events-none aria-disabled:opacity-40 dark:bg-neutral-900 dark:hover:bg-neutral-800">
+                    <a aria-disabled={!project.invoice_number || !project.billing_amount || !initialItems.length} href={project.invoice_number && project.billing_amount && initialItems.length ? `/admin/projects/${project.id}/billing/pdf` : undefined} className="inline-flex items-center justify-center gap-2 rounded-xl border border-sidebar-border bg-white px-4 py-3 text-sm font-semibold hover:bg-neutral-50 aria-disabled:pointer-events-none aria-disabled:opacity-40 dark:bg-neutral-900 dark:hover:bg-neutral-800">
                         <Download className="h-4 w-4" /> Download {isPaid ? 'receipt' : 'invoice'} PDF
                     </a>
                     <button type="button" disabled={isPaid || !project.invoice_number} onClick={() => router.post(`/admin/projects/${project.id}/billing/send`, {}, { preserveScroll: true })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-neutral-900">
@@ -168,8 +205,8 @@ export default function ProjectBilling({ project, reminderLogs, invoiceHistory, 
                     {!isPaid && <div className="flex justify-end border-t border-sidebar-border pt-5"><button type="submit" disabled={form.processing} className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"><Save className="h-4 w-4" /> Save billing settings</button></div>}
                 </form>
 
-                {reminderLogs.length > 0 && <section className="rounded-2xl border border-sidebar-border bg-white p-5 dark:bg-neutral-900"><h2 className="font-bold text-neutral-900 dark:text-white">Recent reminders</h2><ul className="mt-3 divide-y divide-sidebar-border">{reminderLogs.map((log) => <li key={log.id} className="flex justify-between gap-4 py-3 text-sm"><span className="text-neutral-600 dark:text-neutral-300">{log.reminder_key.replace('due-', 'Due date − ').replace('overdue-', 'Overdue day ')}</span><time className="text-neutral-400">{new Date(log.sent_at).toLocaleString()}</time></li>)}</ul></section>}
-                {invoiceHistory.length > 0 && <section className="rounded-2xl border border-sidebar-border bg-white p-5 dark:bg-neutral-900"><h2 className="font-bold text-neutral-900 dark:text-white">Invoice history</h2><p className="mt-1 text-xs text-neutral-500">A snapshot is kept for every edit, invoice email, reminder, and receipt.</p><ol className="mt-4 space-y-3">{invoiceHistory.map((entry) => <li key={entry.id} className="rounded-xl border border-sidebar-border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold text-neutral-900 dark:text-white">{entry.action.replaceAll('_', ' ')}</div><time className="text-xs text-neutral-400">{new Date(entry.created_at).toLocaleString()}</time></div><div className="mt-1 text-xs text-neutral-500">{entry.invoice_number} · {entry.snapshot.status} · {entry.snapshot.currency} {Number(entry.amount ?? 0).toLocaleString()}</div>{entry.snapshot.items?.length ? <ul className="mt-2 space-y-1 text-xs text-neutral-600 dark:text-neutral-300">{entry.snapshot.items.map((item, index) => <li key={index}>{item.description} — {item.quantity} × {Number(item.unit_price).toLocaleString()}</li>)}</ul> : null}<a className="mt-3 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400" href={`/admin/projects/${entry.project_id}/billing/history/${entry.id}/pdf`}>Download this invoice snapshot</a></li>)}</ol></section>}
+                {safeReminderLogs.length > 0 && <section className="rounded-2xl border border-sidebar-border bg-white p-5 dark:bg-neutral-900"><h2 className="font-bold text-neutral-900 dark:text-white">Recent reminders</h2><ul className="mt-3 divide-y divide-sidebar-border">{safeReminderLogs.map((log) => <li key={log.id} className="flex justify-between gap-4 py-3 text-sm"><span className="text-neutral-600 dark:text-neutral-300">{String(log.reminder_key ?? '').replace('due-', 'Due date − ').replace('overdue-', 'Overdue day ')}</span><time className="text-neutral-400">{new Date(log.sent_at).toLocaleString()}</time></li>)}</ul></section>}
+                {safeInvoiceHistory.length > 0 && <section className="rounded-2xl border border-sidebar-border bg-white p-5 dark:bg-neutral-900"><h2 className="font-bold text-neutral-900 dark:text-white">Invoice history</h2><p className="mt-1 text-xs text-neutral-500">A snapshot is kept for every edit, invoice email, reminder, and receipt.</p><ol className="mt-4 space-y-3">{safeInvoiceHistory.map((entry) => { const snapshot = typeof entry.snapshot === 'string' ? (() => { try { return JSON.parse(entry.snapshot); } catch { return {}; } })() : entry.snapshot; const snapshotItems = normalizeInvoiceItems(snapshot?.items); return <li key={entry.id} className="rounded-xl border border-sidebar-border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold text-neutral-900 dark:text-white">{String(entry.action ?? '').replaceAll('_', ' ')}</div><time className="text-xs text-neutral-400">{new Date(entry.created_at).toLocaleString()}</time></div><div className="mt-1 text-xs text-neutral-500">{entry.invoice_number} · {snapshot?.status} · {snapshot?.currency} {Number(entry.amount ?? 0).toLocaleString()}</div>{snapshotItems.length > 0 && <ul className="mt-2 space-y-1 text-xs text-neutral-600 dark:text-neutral-300">{snapshotItems.map((item, index) => <li key={index}>{item.description} — {item.quantity} × {Number(item.unit_price).toLocaleString()}</li>)}</ul>}<a className="mt-3 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400" href={`/admin/projects/${entry.project_id}/billing/history/${entry.id}/pdf`}>Download this invoice snapshot</a></li>; })}</ol></section>}
             </main>
         </>
     );
