@@ -27,7 +27,7 @@ class PaymentMethodController extends Controller
 
     public function update(Request $request, PaymentMethod $paymentMethod): RedirectResponse
     {
-        $paymentMethod->update($this->validated($request));
+        $paymentMethod->update($this->validated($request, $paymentMethod));
 
         return back()->with('success', 'Payment method updated.');
     }
@@ -39,14 +39,14 @@ class PaymentMethodController extends Controller
         return back()->with('success', 'Payment method deactivated. Existing invoice snapshots are unchanged.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?PaymentMethod $paymentMethod = null): array
     {
         return $request->validate([
             'label' => 'nullable|string|max:100',
             'bank_name' => 'required|string|max:100',
             'account_number' => 'required|string|max:100',
             'account_name' => 'required|string|max:150',
-            'is_active' => 'required|boolean',
-        ]);
+            'is_active' => 'sometimes|boolean',
+        ]) + ['is_active' => $request->boolean('is_active', $paymentMethod?->is_active ?? true)];
     }
 }
