@@ -8,7 +8,6 @@ use App\Models\InvoiceReminderLog;
 use App\Models\InvoiceHistory;
 use App\Models\ProfileSetting;
 use App\Models\Project;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -220,6 +219,8 @@ class ProjectBillingController extends Controller
             $signatureData = 'data:'.$mime.';base64,'.base64_encode(file_get_contents($signaturePath));
         }
 
-        return Pdf::loadView('invoices.pdf', compact('project', 'profile', 'kind', 'logoData', 'signatureData'))->setPaper('a4');
+        return app('dompdf.wrapper')
+            ->loadView('invoices.pdf', compact('project', 'profile', 'kind', 'logoData', 'signatureData'))
+            ->setPaper('a4');
     }
 }
