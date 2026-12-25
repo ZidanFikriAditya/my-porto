@@ -17,6 +17,7 @@ class Project extends Model
         'order' => 'integer',
         'billing_emails' => 'array',
         'billing_items' => 'array',
+        'billing_payment_methods' => 'array',
         'billing_reminders' => 'array',
         'billing_amount' => 'decimal:2',
         'billing_due_date' => 'date',

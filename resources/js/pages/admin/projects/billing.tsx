@@ -19,16 +19,26 @@ interface HistoryRecord {
         client_name?: string;
         currency?: string;
         items?: Array<{ description: string; quantity: number; unit_price: number }>;
+        payment_methods?: PaymentMethod[];
         status?: string;
         emails?: string[];
     };
     created_at: string;
 }
 
+interface PaymentMethod {
+    id: number;
+    label: string | null;
+    bank_name: string;
+    account_number: string;
+    account_name: string;
+}
+
 interface BillingProps {
     project: Project;
     reminderLogs: ReminderLog[] | unknown;
     invoiceHistory: HistoryRecord[] | unknown;
+    paymentMethods: PaymentMethod[] | unknown;
     timezone: string;
 }
 
@@ -90,11 +100,49 @@ function normalizeReminderDays(value: Project['billing_reminders']): number[] {
         .filter((day) => Number.isInteger(day) && [-30, -14, -7, -4, -3, -2, -1, 0].includes(day));
 }
 
-export default function ProjectBilling({ project, reminderLogs, invoiceHistory, timezone }: BillingProps) {
+function normalizeSelectedMethods(value: Project['billing_payment_methods']): PaymentMethod[] {
+    return parseArrayValue(value).flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const method = item as Record<string, unknown>;
+        if (typeof method.bank_name !== 'string' || typeof method.account_number !== 'string' || typeof method.account_name !== 'string') return [];
+        return [{ id: Number(method.id ?? 0), label: typeof method.label === 'string' ? method.label : null, bank_name: method.bank_name, account_number: method.account_number, account_name: method.account_name }];
+    });
+}
+
+function PaymentMethodsPicker({ methods, selectedIds, onChange }: { methods: PaymentMethod[]; selectedIds: number[]; onChange: (ids: number[]) => void }) {
+    const [search, setSearch] = useState('');
+    const visibleMethods = methods.filter((method) => `${method.label ?? ''} ${method.bank_name} ${method.account_number} ${method.account_name}`.toLowerCase().includes(search.toLowerCase()));
+
+    return (
+        <section className="space-y-3 sm:col-span-2">
+            <div>
+                <h3 className="text-sm font-bold text-neutral-900 dark:text-white">Bank transfer details</h3>
+                <p className="mt-1 text-xs text-neutral-500">Choose one or more accounts from <a href="/admin/payment-methods" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Payment Methods</a>. Selected details are saved in the invoice history snapshot.</p>
+            </div>
+            {methods.length > 0 ? <>
+                <input aria-label="Search payment methods" className={fieldClass} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search bank, account number, or account name…" />
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {visibleMethods.map((method) => {
+                        const checked = selectedIds.includes(method.id);
+                        return <label key={method.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${checked ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30' : 'border-sidebar-border hover:border-neutral-400'}`}>
+                            <input type="checkbox" checked={checked} onChange={() => onChange(checked ? selectedIds.filter((id) => id !== method.id) : [...selectedIds, method.id])} className="mt-1 accent-indigo-600" />
+                            <span className="min-w-0 text-xs"><span className="block font-bold text-neutral-900 dark:text-white">{method.label || method.bank_name}</span><span className="mt-1 block text-neutral-500">{method.bank_name} · {method.account_number}</span><span className="block text-neutral-500">{method.account_name}</span></span>
+                        </label>;
+                    })}
+                </div>
+                {visibleMethods.length === 0 && <p className="rounded-xl border border-dashed border-sidebar-border p-4 text-sm text-neutral-500">No matching bank account found.</p>}
+            </> : <p className="rounded-xl border border-dashed border-sidebar-border p-4 text-sm text-neutral-500">No active payment methods yet. Add a bank account in Payment Methods to include transfer instructions in this invoice.</p>}
+        </section>
+    );
+}
+
+export default function ProjectBilling({ project, reminderLogs, invoiceHistory, paymentMethods, timezone }: BillingProps) {
     const [emailText, setEmailText] = useState(normalizeBillingEmails(project.billing_emails).join(', '));
     const initialItems = normalizeInvoiceItems(project.billing_items);
     const safeReminderLogs = (Array.isArray(reminderLogs) ? reminderLogs : []) as ReminderLog[];
     const safeInvoiceHistory = (Array.isArray(invoiceHistory) ? invoiceHistory : []) as HistoryRecord[];
+    const safePaymentMethods = (Array.isArray(paymentMethods) ? paymentMethods : []) as PaymentMethod[];
+    const selectedMethods = normalizeSelectedMethods(project.billing_payment_methods);
     const form = useForm({
         invoice_number: project.invoice_number ?? '',
         billing_client_name: project.billing_client_name ?? project.client ?? '',
@@ -109,6 +157,7 @@ export default function ProjectBilling({ project, reminderLogs, invoiceHistory, 
         billing_items: initialItems.length
             ? initialItems
             : [{ description: project.billing_description ?? `Professional services — ${project.title_en}`, quantity: 1, unit_price: Number(project.billing_amount ?? 0) }],
+        payment_method_ids: selectedMethods.map((method) => method.id).filter((id) => id > 0),
     });
     const isPaid = project.billing_status === 'paid';
     const recipients = useMemo(
@@ -185,6 +234,7 @@ export default function ProjectBilling({ project, reminderLogs, invoiceHistory, 
                             {form.data.billing_items.map((item, index) => <div key={index} className="grid gap-3 rounded-xl border border-sidebar-border p-3 sm:grid-cols-[minmax(0,1fr)_100px_160px_auto] sm:items-end"><label className={labelClass}>Item description<input required className={fieldClass} value={item.description} onChange={(e) => updateItem(index, 'description', e.target.value)} placeholder="Server setup" /></label><label className={labelClass}>Qty<input required min="0.01" step="0.01" type="number" className={fieldClass} value={item.quantity} onChange={(e) => updateItem(index, 'quantity', e.target.value)} /></label><label className={labelClass}>Unit price<input required min="0" step="0.01" type="number" className={fieldClass} value={item.unit_price} onChange={(e) => updateItem(index, 'unit_price', e.target.value)} /></label><button type="button" disabled={form.data.billing_items.length === 1} onClick={() => form.setData('billing_items', form.data.billing_items.filter((_, itemIndex) => itemIndex !== index))} className="rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-30">Remove</button></div>)}
                             <div className="flex justify-end border-t border-sidebar-border pt-3 text-right"><div><div className="text-xs uppercase tracking-wide text-neutral-500">Invoice total</div><div className="text-xl font-bold text-neutral-900 dark:text-white">{form.data.billing_currency} {total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></div></div>
                         </div>
+                        <PaymentMethodsPicker methods={safePaymentMethods} selectedIds={form.data.payment_method_ids} onChange={(ids) => form.setData('payment_method_ids', ids)} />
                         <label className={`${labelClass} sm:col-span-2`}>Signature name (printed on PDF)<input className={fieldClass} value={form.data.billing_signature_name} onChange={(e) => form.setData('billing_signature_name', e.target.value)} placeholder="Your name" /></label>
                         <label className={`${labelClass} sm:col-span-2`}>Signature image (optional)<input type="file" accept="image/png,image/jpeg" className={fieldClass} onChange={(e) => form.setData('billing_signature_file', e.target.files?.[0] ?? null)} /><span className="mt-1 block normal-case tracking-normal text-neutral-400">PNG/JPG, up to 2 MB. If omitted, the signature name is shown in script style.</span></label>
                     </div>

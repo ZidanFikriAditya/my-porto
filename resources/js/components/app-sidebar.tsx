@@ -9,6 +9,7 @@ import {
     Mail,
     Globe,
     Search,
+    CreditCard,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -40,6 +41,11 @@ const mainNavItems: NavItem[] = [
         title: 'Projects',
         href: '/admin/projects',
         icon: FolderKanban,
+    },
+    {
+        title: 'Payment Methods',
+        href: '/admin/payment-methods',
+        icon: CreditCard,
     },
     {
         title: 'Experience',

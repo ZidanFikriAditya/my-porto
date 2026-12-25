@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ProfileSettingController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ProjectBillingController;
+use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\SeoSettingController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\PortfolioController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('/projects/{project}/billing/history/{history}/pdf', [ProjectBillingController::class, 'downloadHistory'])->name('projects.billing.history.pdf');
     Route::post('/projects/{project}/billing/send', [ProjectBillingController::class, 'send'])->name('projects.billing.send');
     Route::post('/projects/{project}/billing/paid', [ProjectBillingController::class, 'markPaid'])->name('projects.billing.paid');
+    Route::get('/payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
+    Route::post('/payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
+    Route::put('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
+    Route::delete('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
 
     // Experiences CRUD
     Route::get('/experiences', [ExperienceController::class, 'index'])->name('experiences.index');

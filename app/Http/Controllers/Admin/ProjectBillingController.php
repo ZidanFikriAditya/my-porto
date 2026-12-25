@@ -8,6 +8,7 @@ use App\Models\InvoiceReminderLog;
 use App\Models\InvoiceHistory;
 use App\Models\ProfileSetting;
 use App\Models\Project;
+use App\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +26,10 @@ class ProjectBillingController extends Controller
             'project' => $project,
             'reminderLogs' => InvoiceReminderLog::where('project_id', $project->id)->latest('sent_at')->limit(10)->get(),
             'invoiceHistory' => InvoiceHistory::where('project_id', $project->id)->latest()->limit(30)->get(),
+            'paymentMethods' => PaymentMethod::query()
+                ->where('is_active', true)
+                ->orWhereIn('id', collect($project->billing_payment_methods ?? [])->pluck('id')->filter())
+                ->orderBy('bank_name')->get(),
             'timezone' => config('app.timezone'),
         ]);
     }
@@ -44,6 +49,8 @@ class ProjectBillingController extends Controller
             'billing_items.*.description' => 'required|string|max:500',
             'billing_items.*.quantity' => 'required|numeric|min:0.01|max:1000000',
             'billing_items.*.unit_price' => 'required|numeric|min:0|max:999999999999.99',
+            'payment_method_ids' => 'nullable|array',
+            'payment_method_ids.*' => 'integer|distinct|exists:payment_methods,id',
             'billing_reminders' => 'nullable|array',
             'billing_reminders.*' => 'integer|in:-30,-14,-7,-4,-3,-2,-1,0',
             'billing_overdue_interval' => 'required|integer|in:1,2,3,7',
@@ -64,6 +71,12 @@ class ProjectBillingController extends Controller
                 'unit_price' => round((float) $item['unit_price'], 2),
             ];
         }, $validated['billing_items']);
+        $methodIds = $validated['payment_method_ids'] ?? [];
+        unset($validated['payment_method_ids']);
+        $validated['billing_payment_methods'] = PaymentMethod::whereIn('id', $methodIds)
+            ->orderBy('bank_name')
+            ->get(['id', 'label', 'bank_name', 'account_number', 'account_name'])
+            ->toArray();
         $validated['billing_amount'] = round(array_sum(array_map(
             fn (array $item) => $item['quantity'] * $item['unit_price'],
             $validated['billing_items'],
@@ -99,6 +112,7 @@ class ProjectBillingController extends Controller
             'billing_emails' => $snapshot['emails'] ?? [],
             'billing_currency' => $snapshot['currency'] ?? 'IDR',
             'billing_items' => $snapshot['items'] ?? [],
+            'billing_payment_methods' => $snapshot['payment_methods'] ?? [],
             'billing_amount' => $snapshot['amount'] ?? $history->amount,
             'billing_due_date' => $snapshot['due_date'] ?? null,
             'billing_description' => $snapshot['description'] ?? null,
@@ -194,6 +208,7 @@ class ProjectBillingController extends Controller
                 'emails' => $project->billing_emails,
                 'currency' => $project->billing_currency,
                 'items' => $project->billing_items,
+                'payment_methods' => $project->billing_payment_methods,
                 'amount' => $project->billing_amount,
                 'due_date' => $project->billing_due_date ? Carbon::parse($project->billing_due_date)->toDateString() : null,
                 'description' => $project->billing_description,

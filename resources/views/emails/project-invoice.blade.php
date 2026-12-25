@@ -14,4 +14,13 @@
         <li>{{ $item['description'] }} — {{ number_format((float) $item['quantity'], 2) }} × {{ $project->billing_currency }} {{ number_format((float) $item['unit_price'], 2) }}</li>
     @endforeach
 </ul>
+@if (!empty($project->billing_payment_methods))
+    <p><strong>Bank Transfer</strong><br>Transfer the invoice total ({{ $project->billing_currency }} {{ number_format((float) $project->billing_amount, 2) }}) to one of these accounts:</p>
+    @foreach ($project->billing_payment_methods as $method)
+        <p>@if(!empty($method['label']))<strong>{{ $method['label'] }}</strong><br>@endif
+            Nama Bank: {{ $method['bank_name'] }}<br>
+            No. Rekening: {{ $method['account_number'] }}<br>
+            Nama Rekening: {{ $method['account_name'] }}</p>
+    @endforeach
+@endif
 <p>Thank you,<br>{{ $project->billing_signature_name ?: config('app.name') }}</p>

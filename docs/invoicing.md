@@ -7,6 +7,7 @@ Billing details are stored on each project but are deliberately excluded from th
 - Save a billing name, one or more project-specific recipient addresses, amount, currency, due date, and line-item description.
 - Add any number of invoice lines (for example server setup, feature updates, maintenance, or add-ons), with quantity and unit price. The server calculates the total from those saved lines.
 - Every save, invoice email, reminder, and receipt writes an immutable invoice snapshot in the project's history. Historical snapshots can be downloaded again as PDFs after later edits.
+- Manage reusable bank accounts under **Admin → Payment Methods**. Choose one or multiple accounts on each project's Billing page; only selected accounts are included in the invoice PDF/email. Bank details are copied into each history snapshot and are not changed if a master account is later edited.
 - Each recipient is mailed individually with only that project's invoice/receipt PDF attached.
 - Download a draft/sent invoice from the billing page. Use **Mark as paid & send receipt** to stop reminders and email the paid receipt. A paid receipt can be downloaded or resent.
 - The PDF uses the brand logo from Profile settings, and supports an optional uploaded signature image or printed signature name.
