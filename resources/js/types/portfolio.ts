@@ -54,7 +54,7 @@ export interface Project {
     order: number;
     invoice_number?: string | null;
     billing_client_name?: string | null;
-    billing_emails?: string[] | null;
+    billing_emails?: string[] | string | null;
     billing_amount?: string | number | null;
     billing_items?: Array<{ description: string; quantity: number; unit_price: number }> | null;
     billing_currency?: string | null;

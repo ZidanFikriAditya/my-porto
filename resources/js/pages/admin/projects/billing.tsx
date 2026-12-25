@@ -35,8 +35,29 @@ interface BillingProps {
 const fieldClass = 'mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white';
 const labelClass = 'text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-300';
 
+function normalizeBillingEmails(value: Project['billing_emails']): string[] {
+    if (Array.isArray(value)) {
+        return value.filter((email): email is string => typeof email === 'string');
+    }
+
+    if (typeof value !== 'string' || value.trim() === '') {
+        return [];
+    }
+
+    try {
+        const decoded: unknown = JSON.parse(value);
+        if (Array.isArray(decoded)) {
+            return decoded.filter((email): email is string => typeof email === 'string');
+        }
+    } catch {
+        // Older/manual records may contain a comma-separated address string.
+    }
+
+    return value.split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean);
+}
+
 export default function ProjectBilling({ project, reminderLogs, invoiceHistory, timezone }: BillingProps) {
-    const [emailText, setEmailText] = useState((project.billing_emails ?? []).join(', '));
+    const [emailText, setEmailText] = useState(normalizeBillingEmails(project.billing_emails).join(', '));
     const form = useForm({
         invoice_number: project.invoice_number ?? '',
         billing_client_name: project.billing_client_name ?? project.client ?? '',
